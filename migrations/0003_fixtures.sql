@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS fixtures (id INTEGER PRIMARY KEY AUTOINCREMENT, round INTEGER NOT NULL, home_club_id INTEGER NOT NULL REFERENCES clubs(id), away_club_id INTEGER NOT NULL REFERENCES clubs(id), kickoff TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'scheduled' CHECK(status IN ('scheduled','completed')), match_id INTEGER REFERENCES matches(id), CHECK(home_club_id <> away_club_id), UNIQUE(round,home_club_id,away_club_id));
+CREATE INDEX IF NOT EXISTS idx_fixtures_round ON fixtures(round,status);
