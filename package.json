@@ -1,0 +1,8 @@
+{
+  "name": "ftcl-tmot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
