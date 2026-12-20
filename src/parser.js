@@ -45,7 +45,7 @@ function extractPlayerStats(text) {
   });
 }
 function extractGoalEvents(text) {
-  const section = text.match(/Сводка голов\s*([\s\S]*?)(?=\r?\n\s*(?:Медицинский|Командная статистика|Анализ матча|$))/i);
+  const section = text.match(/Сводка голов\s*([\s\S]*?)(?=\r?\n\s*(?:Медицинский|Командная статистика|Анализ матча|Действия абсолютно всех игроков|$))/i);
   if (!section) return [];
   const events = [];
   for (const line of section[1].split(/\r?\n/)) {
