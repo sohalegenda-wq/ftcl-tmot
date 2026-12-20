@@ -102,6 +102,7 @@ async function showAdmin(env, chatId) {
     "/clubset ID Название — переименовать клуб\n" +
     "/playeradd ID Имя | Позиция | Рейтинг | Стоимость — добавить игрока\n" +
     "/playeredit ID Имя | Позиция | Рейтинг | Стоимость — изменить игрока\n" +
+    "/playertransfer ID Имя | Новый ID клуба — перевести игрока\n" +
     "Отправь полный протокол матча, чтобы создать заявку на обновление статистики.\n\n" +
     "Результаты попадают в общую статистику только после подтверждения.",
     { inline_keyboard: [[{ text: "В меню", callback_data: "home" }]] }
@@ -228,7 +229,7 @@ async function handleMessage(env, message) {
   if (text.startsWith("/playeradd")) {
     if (!isAdmin(env, message.from.id)) return send(env, message.chat.id, "Нет доступа.");
     const parts = text.replace(/^\/playeradd\s*/, "").split("|").map((part) => part.trim());
-    if (parts.length !== 5) return send(env, message.chat.id, "Формат: /playeradd ID Имя | Позиция | Рейтинг | Стоимость");
+    if (parts.length !== 4) return send(env, message.chat.id, "Формат: /playeradd ID Имя | Позиция | Рейтинг | Стоимость");
     const clubId = Number(parts[0].split(/\s+/)[0]);
     const name = parts[0].replace(/^\d+\s*/, "");
     const rating = Number(parts[2]);
@@ -240,13 +241,31 @@ async function handleMessage(env, message) {
   }
   if (text.startsWith("/playeredit")) {
     if (!isAdmin(env, message.from.id)) return send(env, message.chat.id, "Нет доступа.");
-    const parts = text.replace(/^\/playeredit\s*/, "").split("|").map((part) => part.trim());
-    if (parts.length !== 5) return send(env, message.chat.id, "Формат: /playeredit ID Имя | Позиция | Рейтинг | Стоимость");
-    const clubId = Number(parts[0].split(/\s+/)[0]);
-    const name = parts[0].replace(/^\d+\s*/, "");
+    const parts = text.replace(/^\\/playeredit\\s*/, "").split("|").map((part) => part.trim());
+    if (parts.length !== 4) return send(env, message.chat.id, "Формат: /playeredit ID Имя | Позиция | Рейтинг | Стоимость");
+    const clubId = Number(parts[0].split(/\\s+/)[0]);
+    const name = parts[0].replace(/^\\d+\\s*/, "");
     const result = await env.DB.prepare("UPDATE players SET position=?,rating=?,market_value=? WHERE club_id=? AND name=?")
       .bind(parts[1], Number(parts[2]), Number(parts[3]), clubId, name).run();
     return send(env, message.chat.id, result.meta.changes ? "Данные игрока обновлены." : "Игрок не найден.");
+  }
+  if (text.startsWith("/playertransfer")) {
+    if (!isAdmin(env, message.from.id)) return send(env, message.chat.id, "Нет доступа.");
+    const parts = text.replace(/^\\/playertransfer\\s*/, "").split("|").map((part) => part.trim());
+    if (parts.length !== 2) return send(env, message.chat.id, "Формат: /playertransfer ID Имя | Новый ID клуба");
+    const identity = parts[0].match(/^(\\d+)\\s+(.+)$/);
+    const fromClub = Number(identity?.[1]);
+    const name = identity?.[2]?.trim();
+    const toClub = Number(parts[1]);
+    if (!fromClub || !toClub || !name) return send(env, message.chat.id, "Проверь ID клубов и имя игрока.");
+    const destination = await env.DB.prepare("SELECT id FROM clubs WHERE id=?").bind(toClub).first();
+    if (!destination) return send(env, message.chat.id, "Клуб назначения не найден.");
+    const player = await env.DB.prepare("SELECT id FROM players WHERE club_id=? AND name=?").bind(fromClub, name).first();
+    if (!player) return send(env, message.chat.id, "Игрок не найден в исходном клубе.");
+    const duplicate = await env.DB.prepare("SELECT id FROM players WHERE club_id=? AND name=?").bind(toClub, name).first();
+    if (duplicate) return send(env, message.chat.id, "В клубе назначения уже есть игрок с таким именем.");
+    await env.DB.prepare("UPDATE players SET club_id=? WHERE id=?").bind(toClub, player.id).run();
+    return send(env, message.chat.id, "Игрок переведён. Его прежняя статистика сохранена.");
   }
   if (text.startsWith("/")) return send(env, message.chat.id, "Команда не распознана.");
   return submitProtocol(env, message);
