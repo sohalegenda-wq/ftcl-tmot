@@ -78,8 +78,21 @@ export function parseMatchProtocol(text) {
   }
   if (goalEvents.length) {
     for (const player of players) {
-      player.goals = goalEvents.filter((event) => event.team.toLocaleLowerCase("ru-RU") === player.team.toLocaleLowerCase("ru-RU") && event.scorer.toLocaleLowerCase("ru-RU") === player.name.toLocaleLowerCase("ru-RU")).length;
-      player.assists = goalEvents.filter((event) => event.team.toLocaleLowerCase("ru-RU") === player.team.toLocaleLowerCase("ru-RU") && event.assist?.toLocaleLowerCase("ru-RU") === player.name.toLocaleLowerCase("ru-RU")).length;
+      const teamKey = player.team.toLocaleLowerCase("ru-RU");
+      const playerKey = player.name.toLocaleLowerCase("ru-RU");
+      const eventGoals = goalEvents.filter((event) => event.team.toLocaleLowerCase("ru-RU") === teamKey && event.scorer.toLocaleLowerCase("ru-RU") === playerKey).length;
+      const eventAssists = goalEvents.filter((event) => event.team.toLocaleLowerCase("ru-RU") === teamKey && event.assist?.toLocaleLowerCase("ru-RU") === playerKey).length;
+      if (player.goals !== eventGoals) warnings.push(player.name + ": в индивидуальной строке " + player.goals + " голов, в сводке " + eventGoals + ".");
+      if (player.assists !== eventAssists) warnings.push(player.name + ": в индивидуальной строке " + player.assists + " ассистов, в сводке " + eventAssists + ".");
+      player.goals = eventGoals;
+      player.assists = eventAssists;
+    }
+    for (const event of goalEvents) {
+      const scorerExists = players.some((player) => player.team.toLocaleLowerCase("ru-RU") === event.team.toLocaleLowerCase("ru-RU") && player.name.toLocaleLowerCase("ru-RU") === event.scorer.toLocaleLowerCase("ru-RU"));
+      if (!scorerExists) warnings.push("Автор гола " + event.scorer + " не найден в составе «" + event.team + "».");
+      if (event.assist && !players.some((player) => player.team.toLocaleLowerCase("ru-RU") === event.team.toLocaleLowerCase("ru-RU") && player.name.toLocaleLowerCase("ru-RU") === event.assist.toLocaleLowerCase("ru-RU"))) {
+        warnings.push("Ассистент " + event.assist + " не найден в составе «" + event.team + "».");
+      }
     }
   } else {
     warnings.push("Сводка голов отсутствует: голы и ассисты взяты из индивидуальных строк игроков.");
