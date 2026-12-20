@@ -229,12 +229,12 @@ async function handleMessage(env,m) {
   if (text.startsWith("/playeredit")) {
     if (!isAdmin(env,m.from.id)) return send(env,m.chat.id,"Нет доступа.");
     const p=splitArgs(text.replace(/^\/playeredit\s*/,""));
-    if (p.length!==5) return send(env,m.chat.id,"Формат: /playeredit ID клуба | Имя | Позиция | Рейтинг | Стоимость");
-    const rating=asNumber(p[3]),value=asNumber(p[4]);
+    if (p.length!==6) return send(env,m.chat.id,"Формат: /playeredit ID клуба | Старое имя | Новое имя | Позиция | Рейтинг | Стоимость");
+    const rating=asNumber(p[4]),value=asNumber(p[5]);
     if (rating===null||value===null) return send(env,m.chat.id,"Рейтинг и стоимость должны быть числами.");
     const r=await env.DB.prepare("UPDATE players SET name=?,position=?,rating=?,market_value=? WHERE club_id=? AND name=?")
-      .bind(p[1],p[2],rating,value,Number(p[0]),p[1]).run();
-    return send(env,m.chat.id,r.meta.changes?"Данные обновлены.":"Игрок не найден. Для смены имени укажи прежнее имя первым полем после ID.");
+      .bind(p[2],p[3],rating,value,Number(p[0]),p[1]).run();
+    return send(env,m.chat.id,r.meta.changes?"Данные игрока обновлены.":"Игрок не найден.");
   }
   if (text.startsWith("/playertransfer")) {
     if (!isAdmin(env,m.from.id)) return send(env,m.chat.id,"Нет доступа.");
