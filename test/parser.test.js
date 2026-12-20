@@ -30,7 +30,7 @@ test("extracts score and player metrics", () => {
   assert.equal(result.players.find((p) => p.name === "Серрано").saves, 5);
   assert.equal(result.players.find((p) => p.name === "Бубрик").yellowCards, 1);
   assert.equal(result.totals["Ренти Сити"].tackles, 8);
-  assert.equal(result.warnings.length, 0);
+  assert.equal(result.warnings.length, 0, result.warnings.join(" || "));
 });
 test("flags score discrepancies", () => {
   const result = parseMatchProtocol(protocol.replace("Счет: 1 : 2", "Счет: 2 : 2"));
